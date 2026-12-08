@@ -2,7 +2,7 @@
 {
     public class ProgramOptions
     {
-        public string PlaylistCsvPath { get; set; }
+        public string PlaylistXmlPath { get; set; }
         public string LocalMusicRootPath { get; set; }
         public string ServerUri { get; set; }
         public string PlaylistSavePath { get; set; }

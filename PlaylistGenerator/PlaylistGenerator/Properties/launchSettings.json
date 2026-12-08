@@ -2,7 +2,7 @@
   "profiles": {
     "PlaylistGenerator": {
       "commandName": "Project",
-      "commandLineArgs": "-s"
+      "commandLineArgs": "-x C:\\Users\\wjchr\\iCloudDrive\\Music\\iTunes\\playlists.xml -m C:\\Users\\wjchr\\iCloudDrive\\Music\\iTunes\\Music -w http://100.69.159.54:10080/Music -p C:\\Users\\wjchr\\iCloudDrive\\Music\\iTunes\\Playlists -u true"
     }
   }
 }

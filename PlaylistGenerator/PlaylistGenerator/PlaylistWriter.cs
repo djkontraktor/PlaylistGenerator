@@ -7,11 +7,19 @@ namespace PlaylistGenerator
 
         #region Public Members
 
-        public static async Task<string> WriteM3U8PlaylistFile(List<Track> trackList, string playlistName, string outputPath, string sourceMusicRootPath, string destinationMusicRootPath, bool unixPathFormat)
+        public static async Task<string> WriteM3U8AutoPlaylistFile(List<Track> trackList, string playlistName, string outputPath, string musicRootPath, string serverUri, bool useUnixFormat)
         {
             string fileName = MakeSafeFileName(playlistName) + ".m3u8";
             string fullOutputPath = Path.Combine(outputPath, fileName);
-            await WriteM3U8File(sourceMusicRootPath, destinationMusicRootPath, fullOutputPath, trackList, unixPathFormat);
+            await WriteM3U8File(musicRootPath, serverUri, fullOutputPath, trackList, useUnixFormat);
+            return fullOutputPath;
+        }
+
+        public static async Task<string> WriteM3U8ManualPlaylistFile(Manualplaylist playlist, string outputPath, string musicRootPath, string serverUri, bool useUnixFormat)
+        {
+            string fileName = MakeSafeFileName(playlist.Name) + ".m3u8";
+            string fullOutputPath = Path.Combine(outputPath, fileName);
+            await WriteM3U8File(musicRootPath, serverUri, fullOutputPath, playlist.Tracklist, useUnixFormat);
             return fullOutputPath;
         }
 
@@ -19,7 +27,7 @@ namespace PlaylistGenerator
 
         #region Private Members
 
-        private static async Task WriteM3U8File(string sourceMusicRootPath, string destinationMusicRootPath, string outputPath, IList<Track> trackList, bool unixPathFormat)
+        private static async Task WriteM3U8File(string musicRootPath, string serverUri, string outputPath, List<string> trackPaths, bool useUnixFormat)
         {
             string tempPath = outputPath + ".tmp";
             UTF8Encoding utf8WithoutBom = new UTF8Encoding(false);
@@ -28,15 +36,15 @@ namespace PlaylistGenerator
             {
                 await writer.WriteLineAsync("#EXTM3U");
 
-                foreach (Track track in trackList)
+                foreach (string trackPath in trackPaths)
                 {
-                    if (unixPathFormat)
+                    if (useUnixFormat)
                     {
-                        await writer.WriteLineAsync(ToUnixUrl(sourceMusicRootPath, destinationMusicRootPath, track.LocalPath));
+                        await writer.WriteLineAsync(ToUnixUrl(musicRootPath, serverUri, trackPath));
                     }
                     else
                     {
-                        await writer.WriteLineAsync(ToDosUrl(sourceMusicRootPath, destinationMusicRootPath, track.LocalPath));
+                        await writer.WriteLineAsync(ToDosUrl(musicRootPath, serverUri, trackPath));
                     }
                 }
             }
@@ -49,15 +57,45 @@ namespace PlaylistGenerator
             System.IO.File.Move(tempPath, outputPath);
         }
 
-        private static string ToUnixUrl(string sourceMusicRootPath, string unixMusicRootPath, string sourceMusicTrackPath)
+        private static async Task WriteM3U8File(string musicRootPath, string serverUri, string outputPath, IList<Track> trackList, bool useUnixFormat)
         {
-            string fullRoot = Path.GetFullPath(sourceMusicRootPath).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
-            string fullPath = Path.GetFullPath(sourceMusicTrackPath);
+            string tempPath = outputPath + ".tmp";
+            UTF8Encoding utf8WithoutBom = new UTF8Encoding(false);
+
+            using (StreamWriter writer = new StreamWriter(tempPath, false, utf8WithoutBom))
+            {
+                await writer.WriteLineAsync("#EXTM3U");
+
+                foreach (Track track in trackList)
+                {
+                    if (useUnixFormat)
+                    {
+                        await writer.WriteLineAsync(ToUnixUrl(musicRootPath, serverUri, track.LocalPath));
+                    }
+                    else
+                    {
+                        await writer.WriteLineAsync(ToDosUrl(musicRootPath, serverUri, track.LocalPath));
+                    }
+                }
+            }
+
+            if (System.IO.File.Exists(outputPath))
+            {
+                System.IO.File.Delete(outputPath);
+            }
+
+            System.IO.File.Move(tempPath, outputPath);
+        }
+
+        private static string ToUnixUrl(string localMusicRootPath, string unixMusicRootPath, string localMusicTrackPath)
+        {
+            string fullRoot = Path.GetFullPath(localMusicRootPath).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+            string fullPath = Path.GetFullPath(localMusicTrackPath);
             string prefix = fullRoot + Path.DirectorySeparatorChar;
 
             if (!fullPath.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
             {
-                throw new InvalidOperationException("File is outside the music root: " + sourceMusicTrackPath);
+                throw new InvalidOperationException("File is outside the music root: " + localMusicTrackPath);
             }
 
             string relative = fullPath.Substring(prefix.Length);
@@ -65,11 +103,11 @@ namespace PlaylistGenerator
             return unixMusicRootPath.TrimEnd('/') + "/" + string.Join("/", segments.Select(Uri.EscapeDataString));
         }
 
-        private static string ToDosUrl(string sourceMusicRootPath, string dosMusicRootPath, string sourceMusicTrackPath)
+        private static string ToDosUrl(string localMusicRootPath, string dosMusicRootPath, string localMusicTrackPath)
         {
-            if (string.IsNullOrWhiteSpace(sourceMusicRootPath))
+            if (string.IsNullOrWhiteSpace(localMusicRootPath))
             {
-                throw new ArgumentException("The source music root path cannot be null or empty.", nameof(sourceMusicRootPath));
+                throw new ArgumentException("The local music root path cannot be null or empty.", nameof(localMusicRootPath));
             }
 
             if (string.IsNullOrWhiteSpace(dosMusicRootPath))
@@ -77,20 +115,20 @@ namespace PlaylistGenerator
                 throw new ArgumentException("The DOS music root path cannot be null or empty.", nameof(dosMusicRootPath));
             }
 
-            if (string.IsNullOrWhiteSpace(sourceMusicTrackPath))
+            if (string.IsNullOrWhiteSpace(localMusicTrackPath))
             {
-                throw new ArgumentException("The track's path path cannot be null or empty.", nameof(sourceMusicTrackPath));
+                throw new ArgumentException("The track's path path cannot be null or empty.", nameof(localMusicTrackPath));
             }
 
-            string fullSourceRoot = Path.GetFullPath(sourceMusicRootPath).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+            string fullSourceRoot = Path.GetFullPath(localMusicRootPath).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
 
-            string fullLocalPath = Path.GetFullPath(sourceMusicTrackPath);
+            string fullLocalPath = Path.GetFullPath(localMusicTrackPath);
 
             string sourcePrefix = fullSourceRoot + Path.DirectorySeparatorChar;
 
             if (!fullLocalPath.StartsWith(sourcePrefix, StringComparison.OrdinalIgnoreCase))
             {
-                throw new InvalidOperationException("File is outside the music root: " + sourceMusicTrackPath);
+                throw new InvalidOperationException("File is outside the music root: " + localMusicTrackPath);
             }
 
             string relativePath = fullLocalPath.Substring(sourcePrefix.Length);

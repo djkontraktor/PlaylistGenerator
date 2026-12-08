@@ -90,7 +90,7 @@ namespace PlaylistGenerator
                 DtdProcessing = DtdProcessing.Prohibit
             };
 
-            using (XmlReader reader = XmlReader.Create(fullPath, settings))
+            using (System.Xml.XmlReader reader = System.Xml.XmlReader.Create(fullPath, settings))
             {
                 reader.MoveToContent();
 

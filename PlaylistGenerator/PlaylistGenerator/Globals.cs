@@ -14,7 +14,7 @@
             ".m3u8",
         };
 
-        public const string CsvPathName = "CsvPath";
+        public const string XmlPathName = "XmlPath";
         public const string MusicRootPathName = "LocalMusicPath";
         public const string ServerUriName = "ServerUri";
         public const string PlaylistOutputPathName = "PlaylistOutputPath";

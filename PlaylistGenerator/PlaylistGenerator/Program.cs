@@ -22,6 +22,8 @@
             return await ProgramRun(options);
         }
 
+        #region Private Members
+
         private static async Task<int> ProgramRun(ProgramOptions options)
         {
             Progress<ProgressReport> progress = new Progress<ProgressReport>(report =>
@@ -45,12 +47,15 @@
             List<Track> playlist;
             string outputPath;
 
-            List<Autoplaylist> allAutoplaylists = await CsvReader.ReadAutoplaylistCsv(options.PlaylistCsvPath);
+            PlaylistCollection allPlaylists = await XmlReader.Parse(options.PlaylistXmlPath, options.LocalMusicRootPath);
+
+            List<Autoplaylist> allAutoplaylists = allPlaylists.Autoplaylists;
+            List<Manualplaylist> allManualplaylists = allPlaylists.Manualplaylists;
 
             progress.Report(new ProgressReport
             {
                 PercentComplete = 0,
-                Status = "Loaded autoplaylist .csv.",
+                Status = "Loaded playlist .xml.",
             });
 
             List<Track> tracks = await LoadTracks(options.LocalMusicRootPath);
@@ -62,7 +67,7 @@
 
             int failedPlaylists = 0;
 
-            int totalPoints = allAutoplaylists.Count;
+            int totalPoints = allAutoplaylists.Count + allManualplaylists.Count;
             int thisPoint = 1;
 
             foreach (Autoplaylist autoPlaylist in allAutoplaylists)
@@ -81,11 +86,39 @@
                         .ThenBy(t => t.LocalPath, StringComparer.OrdinalIgnoreCase)
                         .ToList();
 
-                    outputPath = await PlaylistWriter.WriteM3U8PlaylistFile(playlist, autoPlaylist.Name, options.PlaylistSavePath, options.LocalMusicRootPath, options.ServerUri, options.UseUnixFormat);
+                    outputPath = await PlaylistWriter.WriteM3U8AutoPlaylistFile(playlist, autoPlaylist.Name, options.PlaylistSavePath, options.LocalMusicRootPath, options.ServerUri, options.UseUnixFormat);
 
                     progress.Report(new ProgressReport
                     {
                         Status = $"{autoPlaylist.Name}: {playlist.Count} tracks -> {outputPath}",
+                    });
+                }
+                catch (Exception ex)
+                {
+                    failedPlaylists++;
+                    progress.Report(new ProgressReport
+                    {
+                        Status = "Operation FAILED: " + ex.Message,
+                    });
+                }
+
+                progress.Report(new ProgressReport
+                {
+                    PercentComplete = (int)(((double)thisPoint / (double)totalPoints) * 100d),
+                });
+
+                thisPoint++;
+            }
+
+            foreach (Manualplaylist manualPlaylist in allManualplaylists)
+            {
+                try
+                {
+                    outputPath = await PlaylistWriter.WriteM3U8ManualPlaylistFile(manualPlaylist, options.PlaylistSavePath, options.LocalMusicRootPath, options.ServerUri, options.UseUnixFormat);
+
+                    progress.Report(new ProgressReport
+                    {
+                        Status = $"{manualPlaylist.Name}: {manualPlaylist.Tracklist.Count} tracks -> {outputPath}",
                     });
                 }
                 catch (Exception ex)
@@ -177,7 +210,7 @@
 
             Dictionary<string, string> appData = AppData.LoadConfig();
 
-            appData.TryGetValue(Globals.CsvPathName, out string csvPath);
+            appData.TryGetValue(Globals.XmlPathName, out string xmlPath);
             appData.TryGetValue(Globals.MusicRootPathName, out string musicRootPath);
             appData.TryGetValue(Globals.ServerUriName, out string serverUri);
             appData.TryGetValue(Globals.PlaylistOutputPathName, out string playlistOutPath);
@@ -187,14 +220,14 @@
                 useUnixPathFormatStr = "true";
             }
 
-            options.PlaylistCsvPath = csvPath;
+            options.PlaylistXmlPath = xmlPath;
             options.LocalMusicRootPath = musicRootPath;
             options.ServerUri = serverUri;
             options.PlaylistSavePath = playlistOutPath;
             options.UseUnixFormat = useUnixPathFormatStr.ToLower().Contains("true");
             options.UseSavedValues = true;
 
-            allFieldsLoaded = !string.IsNullOrWhiteSpace(csvPath) &&
+            allFieldsLoaded = !string.IsNullOrWhiteSpace(xmlPath) &&
                 !string.IsNullOrWhiteSpace(musicRootPath) &&
                 !string.IsNullOrWhiteSpace(serverUri) &&
                 !string.IsNullOrWhiteSpace(playlistOutPath) &&
@@ -207,7 +240,7 @@
         {
             Dictionary<string, string> appData = new Dictionary<string, string>();
 
-            appData.Add(Globals.CsvPathName, options.PlaylistCsvPath);
+            appData.Add(Globals.XmlPathName, options.PlaylistXmlPath);
             appData.Add(Globals.MusicRootPathName, options.LocalMusicRootPath);
             appData.Add(Globals.ServerUriName, options.ServerUri);
             appData.Add(Globals.PlaylistOutputPathName, options.PlaylistSavePath);
@@ -232,9 +265,9 @@
                         options.ShowHelp = true;
                         break;
 
-                    case "-c":
-                    case "--csvPath":
-                        options.PlaylistCsvPath = GetRequiredValue(args, ref i, argument);
+                    case "-x":
+                    case "--xmlPath":
+                        options.PlaylistXmlPath = GetRequiredValue(args, ref i, argument);
                         break;
 
                     case "-m":
@@ -325,15 +358,18 @@
         private static void PrintHelp()
         {
             Console.WriteLine("Usage:");
-            Console.WriteLine("  PlaylistGenerator --csvPath <path> --musicRootPath <path> --serverUri <path> --playlistOutputPath <path> --unixFormattedPlaylists <bool>");
+            Console.WriteLine("  PlaylistGenerator --xmlPath <path> --musicRootPath <path> --serverUri <path> --playlistOutputPath <path> --unixFormattedPlaylists <bool>");
             Console.WriteLine();
             Console.WriteLine("Options:");
-            Console.WriteLine("  -c, --csvPath <path>                     Path to the playlist definitions file .csv");
+            Console.WriteLine("  -x, --xmlPath <path>                     Path to the playlist definitions file .xml");
             Console.WriteLine("  -m, --musicRootPath <path>               Path to the directory container for all music files to share");
             Console.WriteLine("  -w, --serverUri <path>                   URI to the desired server share location, i.e. http://123.456.789.0:12345/Music");
             Console.WriteLine("  -p, --playlistOutputPath <path>          Path that all of the .m3u8 output playlists will be generated in");
             Console.WriteLine("  -u, --unixFormattedPlaylists <bool>      Use UNIX/Mac formatted paths in the generated .m3u8 playlists (use true for iOS client compatibility)");
             Console.WriteLine("  -h, --help                               Show help");
         }
+
+        #endregion
+
     }
 }
