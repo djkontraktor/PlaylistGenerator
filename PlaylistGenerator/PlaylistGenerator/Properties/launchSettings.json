@@ -1,0 +1,8 @@
+{
+  "profiles": {
+    "PlaylistGenerator": {
+      "commandName": "Project",
+      "commandLineArgs": "-s"
+    }
+  }
+}
