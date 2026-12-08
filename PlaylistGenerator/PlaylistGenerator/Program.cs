@@ -49,8 +49,8 @@
 
             PlaylistCollection allPlaylists = await XmlReader.Parse(options.PlaylistXmlPath, options.LocalMusicRootPath);
 
-            List<Autoplaylist> allAutoplaylists = allPlaylists.Autoplaylists;
-            List<Manualplaylist> allManualplaylists = allPlaylists.Manualplaylists;
+            List<Autoplaylist> autoplaylists = new List<Autoplaylist>(allPlaylists.Autoplaylists);
+            List<Manualplaylist> manualplaylists = new List<Manualplaylist>(allPlaylists.Manualplaylists);
 
             progress.Report(new ProgressReport
             {
@@ -67,10 +67,10 @@
 
             int failedPlaylists = 0;
 
-            int totalPoints = allAutoplaylists.Count + allManualplaylists.Count;
+            int totalPoints = autoplaylists.Count + manualplaylists.Count;
             int thisPoint = 1;
 
-            foreach (Autoplaylist autoPlaylist in allAutoplaylists)
+            foreach (Autoplaylist autoPlaylist in autoplaylists)
             {
                 try
                 {
@@ -110,7 +110,7 @@
                 thisPoint++;
             }
 
-            foreach (Manualplaylist manualPlaylist in allManualplaylists)
+            foreach (Manualplaylist manualPlaylist in manualplaylists)
             {
                 try
                 {
@@ -149,8 +149,9 @@
         {
             List<Track> tracks = new List<Track>();
             int skipped = 0;
+            IEnumerable<string> paths = EnumerateFilesSafe(root);
 
-            foreach (string path in EnumerateFilesSafe(root))
+            foreach (string path in paths)
             {
                 if (!Globals.AudioExtensions.Contains(Path.GetExtension(path)))
                 {
