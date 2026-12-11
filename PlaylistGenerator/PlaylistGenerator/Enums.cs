@@ -7,4 +7,10 @@
         RightParen,
         End,
     }
+
+    public enum CustomTagName
+    {
+        STARRATING,
+    }
+
 }

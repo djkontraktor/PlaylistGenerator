@@ -86,8 +86,27 @@ namespace PlaylistGenerator
         private Node ParseComparison()
         {
             string field = ExpectWord("field name");
+
+            // FEATURES is a special unary-style comparison:
+            // FEATURES Artist Name
+            if (field.Equals("FEATURES", StringComparison.OrdinalIgnoreCase))
+            {
+                string featuredArtist = ReadComparisonValue();
+                return new ComparisonNode("FEATURES", "FEATURES", featuredArtist);
+            }
+
             string op = ExpectWord("operator").ToUpperInvariant();
-            string[] valid = { "HAS", "IS", "GREATER", "LESS", "EQUAL", "PRESENT", "MISSING" };
+
+            string[] valid =
+            {
+                "HAS",
+                "IS",
+                "GREATER",
+                "LESS",
+                "EQUAL",
+                "PRESENT",
+                "MISSING",
+            };
 
             if (!valid.Contains(op))
             {
@@ -99,6 +118,13 @@ namespace PlaylistGenerator
                 return new ComparisonNode(field, op, string.Empty);
             }
 
+            string expected = ReadComparisonValue();
+
+            return new ComparisonNode(field, op, expected);
+        }
+
+        private string ReadComparisonValue()
+        {
             List<string> parts = new List<string>();
 
             while (mCurrentToken.Kind == TokenKind.Word && !IsWord("AND") && !IsWord("OR"))
@@ -111,7 +137,7 @@ namespace PlaylistGenerator
                 throw Error("Expected comparison value.");
             }
 
-            return new ComparisonNode(field, op, string.Join(" ", parts));
+            return string.Join(" ", parts);
         }
 
         private bool MatchWord(string word)

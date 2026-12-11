@@ -8,14 +8,19 @@
 
         public BinaryNode(Node left, Node right, bool isAnd)
         {
-            mLeft = left;
-            mRight = right;
-            isAnd = isAnd;
+            mLeft = left ?? throw new ArgumentNullException(nameof(left));
+            mRight = right ?? throw new ArgumentNullException(nameof(right));
+            mIsAnd = isAnd;
         }
 
         public override bool Evaluate(Track track)
         {
-            return mIsAnd ? mLeft.Evaluate(track) && mRight.Evaluate(track) : mLeft.Evaluate(track) || mRight.Evaluate(track);
+            if (mIsAnd)
+            {
+                return mLeft.Evaluate(track) && mRight.Evaluate(track);
+            }
+
+            return mLeft.Evaluate(track) || mRight.Evaluate(track);
         }
     }
 }

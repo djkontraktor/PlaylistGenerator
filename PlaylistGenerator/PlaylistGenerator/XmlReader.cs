@@ -8,7 +8,7 @@ namespace PlaylistGenerator
 
         #region Public Members
 
-        public static async Task<PlaylistCollection> Parse(string xmlFilePath, string musicRootPath)
+        public static async Task<PlaylistCollection> Parse(string xmlFilePath, string musicRootPath, string playlistOutputPath)
         {
             if (string.IsNullOrWhiteSpace(xmlFilePath))
             {
@@ -40,22 +40,48 @@ namespace PlaylistGenerator
                 throw new InvalidDataException("The playlist XML file does not contain a root element.");
             }
 
-            if (root.Name.LocalName != "playlists")
+            if (root.Name.LocalName != "directories")
             {
-                throw CreateXmlError(root, "The root element must be <playlists>.");
+                throw CreateXmlError(root, "The root element must be <directories>.");
             }
 
-            List<Autoplaylist> autoplaylists = ParseAutoplaylists(root);
-            List<Manualplaylist> manualplaylists = ParseManualplaylists(root, musicRootPath);
+            List<string> directories = new List<string>();
 
-            return new PlaylistCollection(autoplaylists, manualplaylists);
+            IEnumerable<XElement> dirs = root.Elements("directory");
+
+            if (dirs == null || dirs.Count() == 0)
+            {
+                throw new InvalidDataException("There are no directories listed to create playlists under.");
+            }
+
+            List<Autoplaylist> allAutoplaylists = new List<Autoplaylist>();
+            List<Manualplaylist> allManualplaylists = new List<Manualplaylist>();
+
+            foreach (XElement dir in dirs)
+            {
+                string dirName = dir.Element("name").Value;
+                string newDirPath = Path.Combine(playlistOutputPath, dirName);
+
+                if (!Directory.Exists(newDirPath))
+                {
+                    Directory.CreateDirectory(newDirPath);
+                }
+
+                List<Autoplaylist> thisAutoplaylists = ParseAutoplaylists(dir, dirName);
+                List<Manualplaylist> thisManualplaylists = ParseManualplaylists(dir, musicRootPath, dirName);
+
+                allAutoplaylists.AddRange(thisAutoplaylists);
+                allManualplaylists.AddRange(thisManualplaylists);
+            }
+
+            return new PlaylistCollection(allAutoplaylists, allManualplaylists);
         }
 
         #endregion
 
         #region Private Members
 
-        private static List<Autoplaylist> ParseAutoplaylists(XElement root)
+        private static List<Autoplaylist> ParseAutoplaylists(XElement root, string relativePath)
         {
             XElement section = GetSingleOptionalElement(root, "autoPlaylists");
 
@@ -77,7 +103,7 @@ namespace PlaylistGenerator
                     throw CreateXmlError(element, "Duplicate autoplaylist name: \"" + name + "\".");
                 }
 
-                result.Add(new Autoplaylist(name, filterExpression));
+                result.Add(new Autoplaylist(name, filterExpression, relativePath));
             }
 
             ValidateUnexpectedChildren(section, "autoPlaylist");
@@ -85,7 +111,7 @@ namespace PlaylistGenerator
             return result;
         }
 
-        private static List<Manualplaylist> ParseManualplaylists(XElement root, string musicRootPath)
+        private static List<Manualplaylist> ParseManualplaylists(XElement root, string musicRootPath, string relativePath)
         {
             XElement section = GetSingleOptionalElement(root, "manualPlaylists");
 
@@ -129,7 +155,7 @@ namespace PlaylistGenerator
 
                 ValidateUnexpectedChildren(tracklistElement, "track");
 
-                result.Add(new Manualplaylist(name, tracklist));
+                result.Add(new Manualplaylist(name, tracklist, relativePath));
             }
 
             ValidateUnexpectedChildren(section, "manualPlaylist");

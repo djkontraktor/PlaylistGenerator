@@ -73,7 +73,8 @@ namespace PlaylistGenerator
             result.Add("GROUPING", tag.Grouping);
             result.Add("DATE", tag.Year == 0 ? null : tag.Year.ToString(CultureInfo.InvariantCulture));
             result.Add("YEAR", tag.Year == 0 ? null : tag.Year.ToString(CultureInfo.InvariantCulture));
-            result.Add("BPM", tag.BeatsPerMinute == 0 ? null : tag.BeatsPerMinute.ToString(CultureInfo.InvariantCulture));
+            string rating = TagReaderExtended.GetCustomTag<string>(file, CustomTagName.STARRATING);
+            result.Add("STARRATING", rating);
             result.Add("TEMPO", tag.BeatsPerMinute == 0 ? null : tag.BeatsPerMinute.ToString(CultureInfo.InvariantCulture));
             result.Add("TRACKNUMBER", tag.Track == 0 ? null : tag.Track.ToString(CultureInfo.InvariantCulture));
             result.Add("DISCNUMBER", tag.Disc == 0 ? null : tag.Disc.ToString(CultureInfo.InvariantCulture));

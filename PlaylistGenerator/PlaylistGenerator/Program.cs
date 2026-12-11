@@ -47,7 +47,7 @@
             List<Track> playlist;
             string outputPath;
 
-            PlaylistCollection allPlaylists = await XmlReader.Parse(options.PlaylistXmlPath, options.LocalMusicRootPath);
+            PlaylistCollection allPlaylists = await XmlReader.Parse(options.PlaylistXmlPath, options.LocalMusicRootPath, options.PlaylistSavePath);
 
             List<Autoplaylist> autoplaylists = new List<Autoplaylist>(allPlaylists.Autoplaylists);
             List<Manualplaylist> manualplaylists = new List<Manualplaylist>(allPlaylists.Manualplaylists);
@@ -86,7 +86,9 @@
                         .ThenBy(t => t.LocalPath, StringComparer.OrdinalIgnoreCase)
                         .ToList();
 
-                    outputPath = await PlaylistWriter.WriteM3U8AutoPlaylistFile(playlist, autoPlaylist.Name, options.PlaylistSavePath, options.LocalMusicRootPath, options.ServerUri, options.UseUnixFormat);
+                    string playlistSavePath = Path.Combine(options.PlaylistSavePath, autoPlaylist.RelativePath);
+
+                    outputPath = await PlaylistWriter.WriteM3U8AutoPlaylistFile(playlist, autoPlaylist.Name, playlistSavePath, options.LocalMusicRootPath, options.ServerUri, options.UseUnixFormat);
 
                     progress.Report(new ProgressReport
                     {
@@ -114,7 +116,9 @@
             {
                 try
                 {
-                    outputPath = await PlaylistWriter.WriteM3U8ManualPlaylistFile(manualPlaylist, options.PlaylistSavePath, options.LocalMusicRootPath, options.ServerUri, options.UseUnixFormat);
+                    string playlistSavePath = Path.Combine(options.PlaylistSavePath, manualPlaylist.RelativePath);
+
+                    outputPath = await PlaylistWriter.WriteM3U8ManualPlaylistFile(manualPlaylist, playlistSavePath, options.LocalMusicRootPath, options.ServerUri, options.UseUnixFormat);
 
                     progress.Report(new ProgressReport
                     {
