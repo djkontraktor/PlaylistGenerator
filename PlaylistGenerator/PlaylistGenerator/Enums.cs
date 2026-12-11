@@ -11,6 +11,7 @@
     public enum CustomTagName
     {
         STARRATING,
+        PRODUCER,
     }
 
 }

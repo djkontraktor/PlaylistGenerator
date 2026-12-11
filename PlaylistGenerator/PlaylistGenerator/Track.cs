@@ -78,6 +78,12 @@ namespace PlaylistGenerator
             result.Add("TEMPO", tag.BeatsPerMinute == 0 ? null : tag.BeatsPerMinute.ToString(CultureInfo.InvariantCulture));
             result.Add("TRACKNUMBER", tag.Track == 0 ? null : tag.Track.ToString(CultureInfo.InvariantCulture));
             result.Add("DISCNUMBER", tag.Disc == 0 ? null : tag.Disc.ToString(CultureInfo.InvariantCulture));
+            string producers = TagReaderExtended.GetCustomTag<string>(file, CustomTagName.PRODUCER);
+
+            if (!string.IsNullOrWhiteSpace(producers))
+            {
+                result.Add("PRODUCER", producers.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries).Select(p => p.Trim()));
+            }
 
             ReadId3v2CustomFields(file, result);
             return result;
@@ -140,10 +146,18 @@ namespace PlaylistGenerator
             {
                 string key = frame.Description == null ? string.Empty : frame.Description.Trim();
 
-                if (key.Length != 0)
+                if (key.Length == 0)
                 {
-                    result.Add(key, frame.Text);
+                    continue;
                 }
+
+                // PRODUCER is handled separately.
+                if (key.Equals("PRODUCER", StringComparison.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+
+                result.Add(key, frame.Text);
             }
         }
 
