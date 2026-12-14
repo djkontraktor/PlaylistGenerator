@@ -7,7 +7,7 @@ namespace PlaylistGenerator
 
         #region Public Members
 
-        public static async Task<List<Track>> SelectAndLoadPlaylist(string playlistFilePath, string startDirectory, string destinationMusicRootPath, string localMusicRootPath, out string playlistName)
+        public static List<Track> SelectAndLoadPlaylist(string playlistFilePath, string startDirectory, string destinationMusicRootPath, string localMusicRootPath, out string playlistName)
         {
             if (string.IsNullOrEmpty(playlistFilePath))
             {
@@ -16,7 +16,7 @@ namespace PlaylistGenerator
             }
 
             playlistName = Path.GetFileNameWithoutExtension(playlistFilePath);
-            return await LoadPlaylist(playlistFilePath, destinationMusicRootPath, localMusicRootPath);
+            return LoadPlaylist(playlistFilePath, destinationMusicRootPath, localMusicRootPath).GetAwaiter().GetResult();
         }
 
         public static async Task<List<Track>> LoadPlaylist(string playlistPath, string destinationMusicRootPath, string localMusicRootPath)

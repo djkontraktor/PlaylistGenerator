@@ -10,6 +10,45 @@ namespace PlaylistGenerator
 
         public static async Task<PlaylistCollection> Parse(string xmlFilePath, string musicRootPath, string playlistOutputPath)
         {
+            IEnumerable<XElement> playlistDirs = LoadXml(xmlFilePath);
+
+            List<Autoplaylist> allAutoplaylists = new List<Autoplaylist>();
+            List<Manualplaylist> allManualplaylists = new List<Manualplaylist>();
+
+            foreach (XElement dir in playlistDirs)
+            {
+                string dirName = dir.Element("name").Value;
+                string newDirPath = Path.Combine(playlistOutputPath, dirName);
+
+                try
+                {
+                    if (!Directory.Exists(newDirPath))
+                    {
+                        Directory.CreateDirectory(newDirPath);
+                    }
+                }
+                catch (Exception ex)
+                {
+
+                }
+                
+
+                List<Autoplaylist> thisAutoplaylists = ParseAutoplaylists(dir, dirName);
+                List<Manualplaylist> thisManualplaylists = ParseManualplaylists(dir, musicRootPath, dirName);
+
+                allAutoplaylists.AddRange(thisAutoplaylists);
+                allManualplaylists.AddRange(thisManualplaylists);
+            }
+
+            return new PlaylistCollection(allAutoplaylists, allManualplaylists);
+        }
+
+        #endregion
+
+        #region Private Members
+
+        private static IEnumerable<XElement> LoadXml(string xmlFilePath)
+        {
             if (string.IsNullOrWhiteSpace(xmlFilePath))
             {
                 throw new ArgumentException("The XML file path cannot be null or empty.", nameof(xmlFilePath));
@@ -54,32 +93,8 @@ namespace PlaylistGenerator
                 throw new InvalidDataException("There are no directories listed to create playlists under.");
             }
 
-            List<Autoplaylist> allAutoplaylists = new List<Autoplaylist>();
-            List<Manualplaylist> allManualplaylists = new List<Manualplaylist>();
-
-            foreach (XElement dir in dirs)
-            {
-                string dirName = dir.Element("name").Value;
-                string newDirPath = Path.Combine(playlistOutputPath, dirName);
-
-                if (!Directory.Exists(newDirPath))
-                {
-                    Directory.CreateDirectory(newDirPath);
-                }
-
-                List<Autoplaylist> thisAutoplaylists = ParseAutoplaylists(dir, dirName);
-                List<Manualplaylist> thisManualplaylists = ParseManualplaylists(dir, musicRootPath, dirName);
-
-                allAutoplaylists.AddRange(thisAutoplaylists);
-                allManualplaylists.AddRange(thisManualplaylists);
-            }
-
-            return new PlaylistCollection(allAutoplaylists, allManualplaylists);
+            return dirs;
         }
-
-        #endregion
-
-        #region Private Members
 
         private static List<Autoplaylist> ParseAutoplaylists(XElement root, string relativePath)
         {
@@ -145,10 +160,10 @@ namespace PlaylistGenerator
                         throw CreateXmlError(trackElement, "A <track> element cannot be empty.");
                     }
 
-                    if (!Path.Exists(trackPath))
-                    {
-                        throw CreateXmlError(trackElement, "Track path not found: \"" + trackPath + "\".");
-                    }
+                    //if (!Path.Exists(trackPath))
+                    //{
+                    //    throw CreateXmlError(trackElement, "Track path not found: \"" + trackPath + "\".");
+                    //}
 
                     tracklist.Add(trackPath);
                 }

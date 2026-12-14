@@ -64,25 +64,25 @@ namespace PlaylistGenerator
                 DiscNumber = tag.Disc
             };
 
-            result.Add("TITLE", tag.Title);
-            result.Add("ALBUM", tag.Album);
-            result.Add("ARTIST", tag.Performers);
-            result.Add("ALBUM ARTIST", tag.AlbumArtists);
-            result.Add("GENRE", tag.Genres);
-            result.Add("COMMENT", tag.Comment);
-            result.Add("GROUPING", tag.Grouping);
-            result.Add("DATE", tag.Year == 0 ? null : tag.Year.ToString(CultureInfo.InvariantCulture));
-            result.Add("YEAR", tag.Year == 0 ? null : tag.Year.ToString(CultureInfo.InvariantCulture));
+            result.Add(TagType.Title, tag.Title);
+            result.Add(TagType.Album, tag.Album);
+            result.Add(TagType.Artist, tag.Performers);
+            result.Add(TagType.AlbumArtist, tag.AlbumArtists);
+            result.Add(TagType.Genre, tag.Genres);
+            result.Add(TagType.Comment, tag.Comment);
+            result.Add(TagType.Grouping, tag.Grouping);
+            result.Add(TagType.Date, tag.Year == 0 ? null : tag.Year.ToString(CultureInfo.InvariantCulture));
+            result.Add(TagType.Year, tag.Year == 0 ? null : tag.Year.ToString(CultureInfo.InvariantCulture));
             string rating = TagReaderExtended.GetCustomTag<string>(file, CustomTagName.STARRATING);
-            result.Add("STARRATING", rating);
-            result.Add("TEMPO", tag.BeatsPerMinute == 0 ? null : tag.BeatsPerMinute.ToString(CultureInfo.InvariantCulture));
-            result.Add("TRACKNUMBER", tag.Track == 0 ? null : tag.Track.ToString(CultureInfo.InvariantCulture));
-            result.Add("DISCNUMBER", tag.Disc == 0 ? null : tag.Disc.ToString(CultureInfo.InvariantCulture));
+            result.Add(TagType.StarRating, rating);
+            result.Add(TagType.Tempo, tag.BeatsPerMinute == 0 ? null : tag.BeatsPerMinute.ToString(CultureInfo.InvariantCulture));
+            result.Add(TagType.TrackNumber, tag.Track == 0 ? null : tag.Track.ToString(CultureInfo.InvariantCulture));
+            result.Add(TagType.DiscNumber, tag.Disc == 0 ? null : tag.Disc.ToString(CultureInfo.InvariantCulture));
             string producers = TagReaderExtended.GetCustomTag<string>(file, CustomTagName.PRODUCER);
 
             if (!string.IsNullOrWhiteSpace(producers))
             {
-                result.Add("PRODUCER", producers.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries).Select(p => p.Trim()));
+                result.Add(TagType.Producer, producers.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries).Select(p => p.Trim()));
             }
 
             ReadId3v2CustomFields(file, result);
@@ -93,17 +93,17 @@ namespace PlaylistGenerator
 
         #region Private Members
 
-        private void Add(string key, string value)
+        private void Add(TagType tag, string value)
         {
             if (string.IsNullOrWhiteSpace(value))
             {
                 return;
             }
 
-            Add(key, new[] { value });
+            Add(tag, new[] { value });
         }
 
-        private void Add(string key, IEnumerable<string> values)
+        private void Add(TagType tag, IEnumerable<string> values)
         {
             if (values == null)
             {
@@ -111,6 +111,7 @@ namespace PlaylistGenerator
             }
 
             List<string> list;
+            string key = TagDefs.All[tag];
 
             if (!mFields.TryGetValue(key, out list))
             {
@@ -151,13 +152,15 @@ namespace PlaylistGenerator
                     continue;
                 }
 
+                TagType tag = TagDefs.All.FirstOrDefault(t => t.Value == key).Key;
+
                 // PRODUCER is handled separately.
-                if (key.Equals("PRODUCER", StringComparison.OrdinalIgnoreCase))
+                if (tag.Equals(TagType.Producer))
                 {
                     continue;
                 }
 
-                result.Add(key, frame.Text);
+                result.Add(tag, frame.Text);
             }
         }
 

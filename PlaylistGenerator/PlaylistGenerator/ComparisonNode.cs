@@ -5,6 +5,34 @@ namespace PlaylistGenerator
     public class ComparisonNode : Node
     {
 
+        #region Public Properties
+
+        public string Field
+        {
+            get
+            {
+                return mField;
+            }
+        }
+
+        public string Operator
+        {
+            get
+            {
+                return mOp;
+            }
+        }
+
+        public string Expected
+        {
+            get
+            {
+                return mExpected;
+            }
+        }
+
+        #endregion
+
         #region Private Properties
 
         private readonly string mField;

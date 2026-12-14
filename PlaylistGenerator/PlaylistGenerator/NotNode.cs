@@ -2,6 +2,14 @@
 {
     public class NotNode : Node
     {
+        public Node Operand
+        {
+            get
+            {
+                return mChild;
+            }
+        }
+
         private readonly Node mChild;
 
         public NotNode(Node child)
