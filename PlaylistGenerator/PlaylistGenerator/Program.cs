@@ -58,7 +58,9 @@
                 Status = "Loaded playlist .xml.",
             });
 
-            List<Track> tracks = await LoadTracks(options.LocalMusicRootPath);
+            LibraryScanner libScanner = new LibraryScanner(options.LocalMusicRootPath);
+
+            List<Track> tracks = await libScanner.Scan();
 
             progress.Report(new ProgressReport
             {
@@ -147,41 +149,6 @@
                 PercentComplete = 100,
                 Status = $"Complete, {failedPlaylists} failed.",
             });
-        }
-
-        private static async Task<List<Track>> LoadTracks(string root)
-        {
-            List<Track> tracks = new List<Track>();
-            int skipped = 0;
-            IEnumerable<string> paths = EnumerateFilesSafe(root);
-
-            foreach (string path in paths)
-            {
-                if (!Globals.AudioExtensions.Contains(Path.GetExtension(path)))
-                {
-                    continue;
-                }
-
-                try
-                {
-                    using (TagLib.File mediaFile = TagLib.File.Create(path))
-                    {
-                        tracks.Add(Track.FromFile(path, mediaFile));
-                    }
-                }
-                catch (Exception ex)
-                {
-                    skipped++;
-                    Console.Error.WriteLine("Skipping '{0}': {1}", path, ex.Message);
-                }
-            }
-
-            if (skipped != 0)
-            {
-                Console.Error.WriteLine("Skipped {0} unreadable or unsupported files.", skipped);
-            }
-
-            return tracks;
         }
 
         private static ProgramOptions CheckSavedValues(ProgramOptions options, out int exitCode)
@@ -324,40 +291,6 @@
             }
 
             return value;
-        }
-
-        private static IEnumerable<string> EnumerateFilesSafe(string root)
-        {
-            Stack<string> pending = new Stack<string>();
-            pending.Push(root);
-
-            while (pending.Count > 0)
-            {
-                string directory = pending.Pop();
-                string[] files;
-                string[] subdirectories;
-
-                try
-                {
-                    files = Directory.GetFiles(directory);
-                    subdirectories = Directory.GetDirectories(directory);
-                }
-                catch (Exception ex)
-                {
-                    Console.Error.WriteLine("Cannot scan '{0}': {1}", directory, ex.Message);
-                    continue;
-                }
-
-                foreach (string file in files)
-                {
-                    yield return file;
-                }
-
-                foreach (string subdirectory in subdirectories)
-                {
-                    pending.Push(subdirectory);
-                }
-            }
         }
 
         private static void PrintHelp()

@@ -53,7 +53,7 @@ namespace PlaylistGenerator
             return mFields.TryGetValue(key, out values) ? values : (IList<string>)new string[0];
         }
 
-        public static Track FromFile(string path, TagLib.File file)
+        public static async Task<Track> FromFile(string path, TagLib.File file)
         {
             Tag tag = file.Tag;
 
