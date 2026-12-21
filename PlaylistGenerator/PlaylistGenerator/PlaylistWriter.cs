@@ -7,44 +7,97 @@ namespace PlaylistGenerator
 
         #region Public Members
 
-        public static async Task<string> WriteM3U8AutoPlaylistFile(List<Track> trackList, string playlistName, string outputPath, string musicRootPath, string serverUri, bool useUnixFormat)
+        public static void WritePlaylistCollection(ProgramOptions options, PlaylistCollection allPlaylists, List<Track> library)
         {
-            string fileName = MakeSafeFileName(playlistName) + ".m3u8";
-            string fullOutputPath = Path.Combine(outputPath, fileName);
-            await WriteM3U8File(musicRootPath, serverUri, fullOutputPath, trackList, useUnixFormat);
-            return fullOutputPath;
-        }
+            Node expression;
+            List<Track> playlist;
+            string outputPath;
 
-        public static async Task<string> WriteM3U8ManualPlaylistFile(Manualplaylist playlist, string outputPath, string musicRootPath, string serverUri, bool useUnixFormat)
-        {
-            string fileName = MakeSafeFileName(playlist.Name) + ".m3u8";
-            string fullOutputPath = Path.Combine(outputPath, fileName);
-            await WriteM3U8File(musicRootPath, serverUri, fullOutputPath, playlist.Tracklist, useUnixFormat);
-            return fullOutputPath;
+            List<Autoplaylist> autoplaylists = new List<Autoplaylist>(allPlaylists.Autoplaylists);
+            List<Manualplaylist> manualplaylists = new List<Manualplaylist>(allPlaylists.Manualplaylists);
+
+            int totalPoints = autoplaylists.Count + manualplaylists.Count;
+            int thisPoint = 1;
+
+            foreach (Autoplaylist autoPlaylist in autoplaylists)
+            {
+                expression = new QueryParser(autoPlaylist.FilterExpression).Parse();
+
+                playlist = library
+                    .Where(t => expression.Evaluate(t))
+                    .OrderBy(t => t.Artist, StringComparer.OrdinalIgnoreCase)
+                    .ThenBy(t => t.Album, StringComparer.OrdinalIgnoreCase)
+                    .ThenBy(t => t.DiscNumber)
+                    .ThenBy(t => t.TrackNumber)
+                    .ThenBy(t => t.Title, StringComparer.OrdinalIgnoreCase)
+                    .ThenBy(t => t.Path, StringComparer.OrdinalIgnoreCase)
+                    .ToList();
+
+                string playlistSavePath = Path.Combine(options.PlaylistSavePath, autoPlaylist.RelativePath);
+
+                if (!Directory.Exists(playlistSavePath))
+                {
+                    Directory.CreateDirectory(playlistSavePath);
+                }
+
+                outputPath = WriteM3U8AutoPlaylistFile(playlist, autoPlaylist.Name, playlistSavePath, options.LocalMusicRootPath, options.ServerUri, options.UseUnixFormat);
+
+                thisPoint++;
+            }
+
+            foreach (Manualplaylist manualPlaylist in manualplaylists)
+            {
+                string playlistSavePath = Path.Combine(options.PlaylistSavePath, manualPlaylist.RelativePath);
+
+                if (!Directory.Exists(playlistSavePath))
+                {
+                    Directory.CreateDirectory(playlistSavePath);
+                }
+
+                outputPath = WriteM3U8ManualPlaylistFile(manualPlaylist, playlistSavePath, options.LocalMusicRootPath, options.ServerUri, options.UseUnixFormat);
+
+                thisPoint++;
+            }
         }
 
         #endregion
 
         #region Private Members
 
-        private static async Task WriteM3U8File(string musicRootPath, string serverUri, string outputPath, List<string> trackPaths, bool useUnixFormat)
+        private static string WriteM3U8AutoPlaylistFile(List<Track> trackList, string playlistName, string outputPath, string musicRootPath, string serverUri, bool useUnixFormat)
+        {
+            string fileName = MakeSafeFileName(playlistName) + ".m3u8";
+            string fullOutputPath = Path.Combine(outputPath, fileName);
+            WriteM3U8File(musicRootPath, serverUri, fullOutputPath, trackList, useUnixFormat);
+            return fullOutputPath;
+        }
+
+        private static string WriteM3U8ManualPlaylistFile(Manualplaylist playlist, string outputPath, string musicRootPath, string serverUri, bool useUnixFormat)
+        {
+            string fileName = MakeSafeFileName(playlist.Name) + ".m3u8";
+            string fullOutputPath = Path.Combine(outputPath, fileName);
+            WriteM3U8File(musicRootPath, serverUri, fullOutputPath, playlist.Tracklist, useUnixFormat);
+            return fullOutputPath;
+        }
+
+        private static void WriteM3U8File(string musicRootPath, string serverUri, string outputPath, List<string> trackPaths, bool useUnixFormat)
         {
             string tempPath = outputPath + ".tmp";
             UTF8Encoding utf8WithoutBom = new UTF8Encoding(false);
 
             using (StreamWriter writer = new StreamWriter(tempPath, false, utf8WithoutBom))
             {
-                await writer.WriteLineAsync("#EXTM3U");
+                writer.WriteLine("#EXTM3U");
 
                 foreach (string trackPath in trackPaths)
                 {
                     if (useUnixFormat)
                     {
-                        await writer.WriteLineAsync(ToUnixUrl(musicRootPath, serverUri, trackPath));
+                        writer.WriteLine(ToUnixUrl(musicRootPath, serverUri, trackPath));
                     }
                     else
                     {
-                        await writer.WriteLineAsync(ToDosUrl(musicRootPath, serverUri, trackPath));
+                        writer.WriteLine(ToDosUrl(musicRootPath, serverUri, trackPath));
                     }
                 }
             }
@@ -57,24 +110,24 @@ namespace PlaylistGenerator
             System.IO.File.Move(tempPath, outputPath);
         }
 
-        private static async Task WriteM3U8File(string musicRootPath, string serverUri, string outputPath, IList<Track> trackList, bool useUnixFormat)
+        private static void WriteM3U8File(string musicRootPath, string serverUri, string outputPath, IList<Track> trackList, bool useUnixFormat)
         {
             string tempPath = outputPath + ".tmp";
             UTF8Encoding utf8WithoutBom = new UTF8Encoding(false);
 
             using (StreamWriter writer = new StreamWriter(tempPath, false, utf8WithoutBom))
             {
-                await writer.WriteLineAsync("#EXTM3U");
+                writer.WriteLine("#EXTM3U");
 
                 foreach (Track track in trackList)
                 {
                     if (useUnixFormat)
                     {
-                        await writer.WriteLineAsync(ToUnixUrl(musicRootPath, serverUri, track.Path));
+                        writer.WriteLine(ToUnixUrl(musicRootPath, serverUri, track.Path));
                     }
                     else
                     {
-                        await writer.WriteLineAsync(ToDosUrl(musicRootPath, serverUri, track.Path));
+                        writer.WriteLine(ToDosUrl(musicRootPath, serverUri, track.Path));
                     }
                 }
             }
@@ -90,7 +143,17 @@ namespace PlaylistGenerator
         private static string ToUnixUrl(string localMusicRootPath, string unixMusicRootPath, string localMusicTrackPath)
         {
             string fullRoot = Path.GetFullPath(localMusicRootPath).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+
+            string rel = Path.TrimEndingDirectorySeparator(Path.GetFullPath(localMusicTrackPath));
+            string root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(localMusicRootPath));
+
             string fullPath = Path.GetFullPath(localMusicTrackPath);
+
+            if (!rel.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
+            {
+                fullPath = Path.GetFullPath(Path.Combine(localMusicRootPath, localMusicTrackPath));
+            }
+
             string prefix = fullRoot + Path.DirectorySeparatorChar;
 
             if (!fullPath.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))

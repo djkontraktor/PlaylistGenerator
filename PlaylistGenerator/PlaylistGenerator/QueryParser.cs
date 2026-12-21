@@ -153,7 +153,7 @@ namespace PlaylistGenerator
 
         private bool IsWord(string word)
         {
-            return mCurrentToken.Kind == TokenKind.Word && string.Equals(mCurrentToken.Text, word, StringComparison.OrdinalIgnoreCase);
+            return mCurrentToken.Kind == TokenKind.Word && string.Equals(mCurrentToken.Text, word, StringComparison.Ordinal);
         }
 
         private bool Match(TokenKind kind)

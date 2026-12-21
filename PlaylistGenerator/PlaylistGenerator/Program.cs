@@ -2,7 +2,7 @@
 {
     internal static class Program
     {
-        private static async Task<int> Main(string[] args)
+        private static int Main(string[] args)
         {
             ProgramOptions options = ParseArguments(args);
 
@@ -19,29 +19,12 @@
                 return exitCode;
             }
 
-            return await ProgramRun(options);
+            return ProgramRun(options);
         }
 
         #region Private Members
 
-        private static async Task<int> ProgramRun(ProgramOptions options)
-        {
-            Progress<ProgressReport> progress = new Progress<ProgressReport>(report =>
-            {
-                Console.WriteLine($"{report.Status}, {report.PercentComplete}% complete");
-            });
-
-            await Task.Run(() => RunTheOutput(options, progress));
-
-            if (!options.UseSavedValues)
-            {
-                AppData.Save(options);
-            }
-            
-            return 0;
-        }
-
-        private static async Task RunTheOutput(ProgramOptions options, IProgress<ProgressReport> progress)
+        private static int ProgramRun(ProgramOptions options)
         {
             Node expression;
             List<Track> playlist;
@@ -49,106 +32,18 @@
 
             PlaylistCollection allPlaylists = PlaylistXmlReader.Parse(options.PlaylistXmlPath, options.PlaylistSavePath);
 
-            List<Autoplaylist> autoplaylists = new List<Autoplaylist>(allPlaylists.Autoplaylists);
-            List<Manualplaylist> manualplaylists = new List<Manualplaylist>(allPlaylists.Manualplaylists);
-
-            progress.Report(new ProgressReport
-            {
-                PercentComplete = 0,
-                Status = "Loaded playlist .xml.",
-            });
-
             LibraryScanner libScanner = new LibraryScanner(options.LocalMusicRootPath);
 
             List<Track> tracks = libScanner.Scan();
 
-            progress.Report(new ProgressReport
+            PlaylistWriter.WritePlaylistCollection(options, allPlaylists, tracks);
+
+            if (!options.UseSavedValues)
             {
-                Status = "Loaded source tracks.",
-            });
-
-            int failedPlaylists = 0;
-
-            int totalPoints = autoplaylists.Count + manualplaylists.Count;
-            int thisPoint = 1;
-
-            foreach (Autoplaylist autoPlaylist in autoplaylists)
-            {
-                try
-                {
-                    expression = new QueryParser(autoPlaylist.FilterExpression).Parse();
-
-                    playlist = tracks
-                        .Where(t => expression.Evaluate(t))
-                        .OrderBy(t => t.Artist, StringComparer.OrdinalIgnoreCase)
-                        .ThenBy(t => t.Album, StringComparer.OrdinalIgnoreCase)
-                        .ThenBy(t => t.DiscNumber)
-                        .ThenBy(t => t.TrackNumber)
-                        .ThenBy(t => t.Title, StringComparer.OrdinalIgnoreCase)
-                        .ThenBy(t => t.Path, StringComparer.OrdinalIgnoreCase)
-                        .ToList();
-
-                    string playlistSavePath = Path.Combine(options.PlaylistSavePath, autoPlaylist.RelativePath);
-
-                    outputPath = await PlaylistWriter.WriteM3U8AutoPlaylistFile(playlist, autoPlaylist.Name, playlistSavePath, options.LocalMusicRootPath, options.ServerUri, options.UseUnixFormat);
-
-                    progress.Report(new ProgressReport
-                    {
-                        Status = $"{autoPlaylist.Name}: {playlist.Count} tracks -> {outputPath}",
-                    });
-                }
-                catch (Exception ex)
-                {
-                    failedPlaylists++;
-                    progress.Report(new ProgressReport
-                    {
-                        Status = "Operation FAILED: " + ex.Message,
-                    });
-                }
-
-                progress.Report(new ProgressReport
-                {
-                    PercentComplete = (int)(((double)thisPoint / (double)totalPoints) * 100d),
-                });
-
-                thisPoint++;
+                AppData.Save(options);
             }
-
-            foreach (Manualplaylist manualPlaylist in manualplaylists)
-            {
-                try
-                {
-                    string playlistSavePath = Path.Combine(options.PlaylistSavePath, manualPlaylist.RelativePath);
-
-                    outputPath = await PlaylistWriter.WriteM3U8ManualPlaylistFile(manualPlaylist, playlistSavePath, options.LocalMusicRootPath, options.ServerUri, options.UseUnixFormat);
-
-                    progress.Report(new ProgressReport
-                    {
-                        Status = $"{manualPlaylist.Name}: {manualPlaylist.Tracklist.Count} tracks -> {outputPath}",
-                    });
-                }
-                catch (Exception ex)
-                {
-                    failedPlaylists++;
-                    progress.Report(new ProgressReport
-                    {
-                        Status = "Operation FAILED: " + ex.Message,
-                    });
-                }
-
-                progress.Report(new ProgressReport
-                {
-                    PercentComplete = (int)(((double)thisPoint / (double)totalPoints) * 100d),
-                });
-
-                thisPoint++;
-            }
-
-            progress.Report(new ProgressReport
-            {
-                PercentComplete = 100,
-                Status = $"Complete, {failedPlaylists} failed.",
-            });
+            
+            return 0;
         }
 
         private static ProgramOptions CheckSavedValues(ProgramOptions options, out int exitCode)
