@@ -70,11 +70,11 @@ namespace PlaylistGenerator
                 {
                     if (useUnixFormat)
                     {
-                        await writer.WriteLineAsync(ToUnixUrl(musicRootPath, serverUri, track.LocalPath));
+                        await writer.WriteLineAsync(ToUnixUrl(musicRootPath, serverUri, track.Path));
                     }
                     else
                     {
-                        await writer.WriteLineAsync(ToDosUrl(musicRootPath, serverUri, track.LocalPath));
+                        await writer.WriteLineAsync(ToDosUrl(musicRootPath, serverUri, track.Path));
                     }
                 }
             }

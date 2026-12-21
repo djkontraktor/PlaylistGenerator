@@ -60,7 +60,7 @@
 
             LibraryScanner libScanner = new LibraryScanner(options.LocalMusicRootPath);
 
-            List<Track> tracks = await libScanner.Scan();
+            List<Track> tracks = libScanner.Scan();
 
             progress.Report(new ProgressReport
             {
@@ -85,7 +85,7 @@
                         .ThenBy(t => t.DiscNumber)
                         .ThenBy(t => t.TrackNumber)
                         .ThenBy(t => t.Title, StringComparer.OrdinalIgnoreCase)
-                        .ThenBy(t => t.LocalPath, StringComparer.OrdinalIgnoreCase)
+                        .ThenBy(t => t.Path, StringComparer.OrdinalIgnoreCase)
                         .ToList();
 
                     string playlistSavePath = Path.Combine(options.PlaylistSavePath, autoPlaylist.RelativePath);
@@ -175,7 +175,7 @@
             }
         }
 
-        private static ProgramOptions LoadAppConfig(out bool allFieldsLoaded)
+        public static ProgramOptions LoadAppConfig(out bool allFieldsLoaded)
         {
             ProgramOptions options = new ProgramOptions();
             string useUnixPathFormatStr;

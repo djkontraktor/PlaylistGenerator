@@ -73,7 +73,7 @@ namespace PlaylistGenerator
                 return variations.Any(v => title.IndexOf(v, StringComparison.OrdinalIgnoreCase) >= 0);
             }
 
-            IList<string> values = track.Get(mField);
+            IList<string> values = track.Get(Enum.Parse<TagType>(mField, ignoreCase: true));
 
             if (values == null)
             {

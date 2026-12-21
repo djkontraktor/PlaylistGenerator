@@ -9,7 +9,7 @@
             mLibraryRootPath = libraryRootPath;
         }
 
-        public async Task<List<Track>> Scan()
+        public List<Track> Scan()
         {
             List<Track> tracks = new List<Track>();
             IEnumerable<string> paths = EnumerateFilesSafe(mLibraryRootPath);
@@ -26,7 +26,7 @@
                 {
                     using (TagLib.File mediaFile = TagLib.File.Create(path))
                     {
-                        tracks.Add(await Track.FromFile(path, mediaFile));
+                        tracks.Add(Track.FromFile(path, mediaFile));
                     }
                 }
                 catch (Exception ex)
@@ -40,6 +40,8 @@
             {
                 Console.Error.WriteLine("Skipped {0} unreadable or unsupported files.", skipped);
             }
+
+            LibraryCacher.CachedLibrary = tracks;
 
             return tracks;
         }
