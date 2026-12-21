@@ -2,9 +2,9 @@
 {
     public class Manualplaylist
     {
-        public string Name { get; private set; }
-        public List<string> Tracklist { get; private set; }
-        public string RelativePath { get; private set; }
+        public string Name { get; set; }
+        public List<string> Tracklist { get; set; }
+        public string RelativePath { get; set; }
 
         public Manualplaylist(string name, List<string> tracklist, string relativePath)
         {

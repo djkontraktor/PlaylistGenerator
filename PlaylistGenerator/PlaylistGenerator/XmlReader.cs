@@ -8,7 +8,7 @@ namespace PlaylistGenerator
 
         #region Public Members
 
-        public static async Task<PlaylistCollection> Parse(string xmlFilePath, string musicRootPath, string playlistOutputPath)
+        public static PlaylistCollection Parse(string xmlFilePath, string musicRootPath, string playlistOutputPath)
         {
             IEnumerable<XElement> playlistDirs = LoadXml(xmlFilePath);
 

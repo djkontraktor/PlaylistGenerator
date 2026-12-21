@@ -13,7 +13,57 @@ namespace PlaylistGenerator
 
         #region Public Members
 
-        public static void SaveConfig(Dictionary<string, string> config)
+        public static ProgramOptions Load(out bool allFieldsLoaded)
+        {
+            ProgramOptions options = new ProgramOptions();
+            string useUnixPathFormatStr;
+
+            Dictionary<string, string> appData = LoadConfig();
+
+            appData.TryGetValue(Globals.XmlPathName, out string xmlPath);
+            appData.TryGetValue(Globals.MusicRootPathName, out string musicRootPath);
+            appData.TryGetValue(Globals.ServerUriName, out string serverUri);
+            appData.TryGetValue(Globals.PlaylistOutputPathName, out string playlistOutPath);
+
+            if (!appData.TryGetValue(Globals.UseUnixFormatName, out useUnixPathFormatStr))
+            {
+                useUnixPathFormatStr = "true";
+            }
+
+            options.PlaylistXmlPath = xmlPath;
+            options.LocalMusicRootPath = musicRootPath;
+            options.ServerUri = serverUri;
+            options.PlaylistSavePath = playlistOutPath;
+            options.UseUnixFormat = useUnixPathFormatStr.ToLower().Contains("true");
+            options.UseSavedValues = true;
+
+            allFieldsLoaded = !string.IsNullOrWhiteSpace(xmlPath) &&
+                !string.IsNullOrWhiteSpace(musicRootPath) &&
+                !string.IsNullOrWhiteSpace(serverUri) &&
+                !string.IsNullOrWhiteSpace(playlistOutPath) &&
+                !string.IsNullOrWhiteSpace(useUnixPathFormatStr);
+
+            return options;
+        }
+
+        public static void Save(ProgramOptions options)
+        {
+            Dictionary<string, string> appData = new Dictionary<string, string>();
+
+            appData.Add(Globals.XmlPathName, options.PlaylistXmlPath);
+            appData.Add(Globals.MusicRootPathName, options.LocalMusicRootPath);
+            appData.Add(Globals.ServerUriName, options.ServerUri);
+            appData.Add(Globals.PlaylistOutputPathName, options.PlaylistSavePath);
+            appData.Add(Globals.UseUnixFormatName, options.UseUnixFormat.ToString());
+
+            SaveConfig(appData);
+        }
+
+        #endregion
+
+        #region Private Members
+
+        private static void SaveConfig(Dictionary<string, string> config)
         {
             ArgumentNullException.ThrowIfNull(config);
 
@@ -71,7 +121,7 @@ namespace PlaylistGenerator
             }
         }
 
-        public static Dictionary<string, string> LoadConfig()
+        private static Dictionary<string, string> LoadConfig()
         {
             ValidateConfigPath();
 
@@ -133,10 +183,6 @@ namespace PlaylistGenerator
 
             return config;
         }
-
-        #endregion
-
-        #region Private Members
 
         private static void ValidateConfigPath()
         {
