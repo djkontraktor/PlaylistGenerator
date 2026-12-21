@@ -3,12 +3,12 @@ using System.Xml.Linq;
 
 namespace PlaylistGenerator
 {
-    public static class XmlReader
+    public static class PlaylistXmlReader
     {
 
         #region Public Members
 
-        public static PlaylistCollection Parse(string xmlFilePath, string musicRootPath, string playlistOutputPath)
+        public static PlaylistCollection Parse(string xmlFilePath, string playlistOutputPath)
         {
             IEnumerable<XElement> playlistDirs = LoadXml(xmlFilePath);
 
@@ -34,7 +34,7 @@ namespace PlaylistGenerator
                 
 
                 List<Autoplaylist> thisAutoplaylists = ParseAutoplaylists(dir, dirName);
-                List<Manualplaylist> thisManualplaylists = ParseManualplaylists(dir, musicRootPath, dirName);
+                List<Manualplaylist> thisManualplaylists = ParseManualplaylists(dir, dirName);
 
                 allAutoplaylists.AddRange(thisAutoplaylists);
                 allManualplaylists.AddRange(thisManualplaylists);
@@ -126,7 +126,7 @@ namespace PlaylistGenerator
             return result;
         }
 
-        private static List<Manualplaylist> ParseManualplaylists(XElement root, string musicRootPath, string relativePath)
+        private static List<Manualplaylist> ParseManualplaylists(XElement root, string relativePath)
         {
             XElement section = GetSingleOptionalElement(root, "manualPlaylists");
 
@@ -153,7 +153,7 @@ namespace PlaylistGenerator
 
                 foreach (XElement trackElement in tracklistElement.Elements("track"))
                 {
-                    string trackPath = Path.Combine(musicRootPath, trackElement.Value.Trim());
+                    string trackPath = Path.Combine(trackElement.Value.Trim());
 
                     if (trackPath.Length == 0)
                     {

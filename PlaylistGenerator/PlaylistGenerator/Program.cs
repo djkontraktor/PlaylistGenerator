@@ -47,7 +47,7 @@
             List<Track> playlist;
             string outputPath;
 
-            PlaylistCollection allPlaylists = XmlReader.Parse(options.PlaylistXmlPath, options.LocalMusicRootPath, options.PlaylistSavePath);
+            PlaylistCollection allPlaylists = PlaylistXmlReader.Parse(options.PlaylistXmlPath, options.PlaylistSavePath);
 
             List<Autoplaylist> autoplaylists = new List<Autoplaylist>(allPlaylists.Autoplaylists);
             List<Manualplaylist> manualplaylists = new List<Manualplaylist>(allPlaylists.Manualplaylists);
