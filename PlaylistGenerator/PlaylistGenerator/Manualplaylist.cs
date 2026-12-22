@@ -12,5 +12,20 @@
             Tracklist = tracklist;
             RelativePath = relativePath;
         }
+
+        private Manualplaylist()
+        {
+
+        }
+
+        public Manualplaylist DeepClone()
+        {
+            return new Manualplaylist
+            {
+                Name = Name,
+                Tracklist = new List<string>(Tracklist),
+                RelativePath = RelativePath,
+            };
+        }
     }
 }

@@ -10,5 +10,20 @@
             Autoplaylists = autoplaylists;
             Manualplaylists = manualplaylists;
         }
+
+        private PlaylistCollection()
+        {
+
+        }
+
+        public PlaylistCollection DeepClone()
+        {
+            return new PlaylistCollection
+            {
+                Autoplaylists = Autoplaylists.Select(p => p.DeepClone()).ToList(),
+                Manualplaylists = Manualplaylists.Select(p => p.DeepClone()).ToList(),
+            };
+        }
+
     }
 }

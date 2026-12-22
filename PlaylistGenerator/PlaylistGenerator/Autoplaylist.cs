@@ -12,5 +12,21 @@
             FilterExpression = filterExpression;
             RelativePath = relativePath;
         }
+
+        private Autoplaylist()
+        {
+
+        }
+
+        public Autoplaylist DeepClone()
+        {
+            return new Autoplaylist
+            {
+                Name = Name,
+                FilterExpression = FilterExpression,
+                RelativePath = RelativePath,
+            };
+        }
+
     }
 }
